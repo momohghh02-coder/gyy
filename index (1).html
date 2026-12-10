@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="description" content="مساري: لوحة بسيطة لتنظيم المذاكرة وتعلم الإنجليزية ومتابعة التقدم." />
+  <title>مساري | نظام إدارة المذاكرة وتعلم الإنجليزية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-logo" aria-hidden="true">🧭</div>
+        <div>
+          <h1 class="brand-title">مساري</h1>
+          <p class="brand-subtitle" id="headerSubtitle">جاري تحميل التاريخ...</p>
+        </div>
+      </div>
+
+      <div class="header-meta">
+        <div class="date-badge" id="todayDateBadge">التاريخ</div>
+        <div class="countdown-badge" id="examCountdownBadge">المتبقي على 8 يناير 2027: -- يوم</div>
+      </div>
+    </header>
+
+    <!-- Primary Navigation -->
+    <nav class="main-nav" aria-label="أقسام الموقع">
+      <button class="nav-btn active" data-page="dashboard">اليوم</button>
+      <button class="nav-btn" data-page="week">الأسبوع</button>
+      <button class="nav-btn" data-page="study">المذاكرة</button>
+      <button class="nav-btn" data-page="english">الإنجليزي</button>
+      <button class="nav-btn" data-page="vocab">الكلمات</button>
+      <button class="nav-btn" data-page="grammar">القواعد</button>
+      <button class="nav-btn" data-page="stats">التقدم</button>
+    </nav>
+
+    <!-- Feedback Toast -->
+    <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+    <!-- Main Content -->
+    <main class="content-area">
+      <!-- 1. Dashboard Page -->
+      <section id="page-dashboard" class="page-section active">
+        <div class="welcome-card">
+          <p class="welcome-msg" id="welcomeMessage">أهلًا بك في مساري — ركّز على خطوة اليوم بهدوء وثبات.</p>
+          <div class="backup-actions">
+            <button type="button" class="btn btn-secondary" id="exportJsonBtn">تصدير نسخة JSON</button>
+            <label class="btn btn-secondary file-label">
+              استيراد نسخة JSON
+              <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
+            </label>
+          </div>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <span class="kpi-label">نسبة إنجاز المذاكرة</span>
+            <strong class="kpi-value" id="kpiStudyPct">0%</strong>
+            <div class="progress-track"><div class="progress-fill" id="kpiStudyBar"></div></div>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">نسبة إنجاز الإنجليزي</span>
+            <strong class="kpi-value" id="kpiEnglishPct">0%</strong>
+            <div class="progress-track"><div class="progress-fill accent" id="kpiEnglishBar"></div></div>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">مهام مكتملة اليوم</span>
+            <strong class="kpi-value success-text" id="kpiTodayDone">0</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">مهام متبقية اليوم</span>
+            <strong class="kpi-value warn-text" id="kpiTodayLeft">0</strong>
+          </article>
+        </div>
+
+        <!-- Top 3 Tasks Today -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>أهم 3 مهام اليوم</h2>
+              <p class="panel-desc">اختر حتى 3 مهام يدويًا لتحديد تركيزك الأساسي، أو اعتمد على ترتيب الأولوية تلقائيًا.</p>
+            </div>
+            <button type="button" class="btn btn-ghost" id="clearTop3Btn">إعادة الترتيب التلقائي</button>
+          </div>
+          <div id="top3SelectorBox" class="top3-selector"></div>
+          <div id="top3TasksList" class="task-stack"></div>
+        </div>
+
+        <!-- Remaining Tasks Today -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>باقي مهام اليوم</h2>
+              <p class="panel-desc">بقية المهام المجدولة لهذا اليوم دون حذف أي مهمة.</p>
+            </div>
+          </div>
+          <div id="remainingTasksList" class="task-stack"></div>
+        </div>
+
+        <!-- English Today + Session Timer -->
+        <div class="two-col-grid">
+          <div class="panel-card" id="dashboardEnglishCard">
+            <div class="panel-head">
+              <h2>الإنجليزي اليوم</h2>
+              <span class="pill" id="dashEngDayPill">اليوم 1</span>
+            </div>
+            <div id="dashEnglishContent"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>مؤقت جلسة المذاكرة</h2>
+            </div>
+            <div class="timer-box">
+              <label for="timerTaskSelect" class="field-label">المهمة المرتبطة بالجلسة</label>
+              <select id="timerTaskSelect" class="input-control"></select>
+
+              <div class="timer-config-row">
+                <label for="timerDurationInput" class="field-label">مدة الجلسة (دقيقة)</label>
+                <input type="number" id="timerDurationInput" class="input-control small-input" min="1" max="240" value="45" />
+              </div>
+
+              <div class="timer-clock" id="timerClockDisplay">45:00</div>
+
+              <div class="timer-btns">
+                <button type="button" class="btn btn-primary" id="timerStartBtn">بدء المؤقت</button>
+                <button type="button" class="btn btn-secondary" id="timerPauseBtn" disabled>إيقاف مؤقت</button>
+                <button type="button" class="btn btn-secondary" id="timerResumeBtn" disabled>استكمال</button>
+                <button type="button" class="btn btn-danger" id="timerFinishBtn">إنهاء وتسجيل الجلسة</button>
+              </div>
+              <p class="helper-note" id="timerLogSummary">الجلسات المسجلة اليوم: 0 دقيقة</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- End of Day Summary -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>ملخص اليوم</h2>
+          </div>
+          <div class="summary-grid" id="daySummaryGrid"></div>
+        </div>
+      </section>
+
+      <!-- 2. Week Page (Saturday to Friday) -->
+      <section id="page-week" class="page-section">
+        <div class="panel-card">
+          <div class="panel-head week-controls">
+            <div>
+              <h2>ورقة الأسبوع (السبت ← الجمعة)</h2>
+              <p class="panel-desc" id="weekRangeLabel">نطاق الأسبوع</p>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn btn-secondary" id="prevWeekBtn">الأسبوع السابق</button>
+              <button type="button" class="btn btn-primary" id="currentWeekBtn">العودة للأسبوع الحالي</button>
+              <button type="button" class="btn btn-secondary" id="nextWeekBtn">الأسبوع التالي</button>
+            </div>
+          </div>
+          <div class="week-stats-strip" id="weekSummaryStrip"></div>
+        </div>
+        <div id="weekDaysGrid" class="week-days-grid"></div>
+      </section>
+
+      <!-- 3. Study Management Page -->
+      <section id="page-study" class="page-section">
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>إضافة / تعديل مهمة مذاكرة</h2>
+            <button type="button" class="btn btn-ghost" id="resetStudyFormBtn">تفريغ النموذج</button>
+          </div>
+          <form id="studyTaskForm" class="form-grid">
+            <input type="hidden" id="editingTaskId" />
+            <div>
+              <label for="taskTitleInput" class="field-label">عنوان المهمة / الدرس</label>
+              <input type="text" id="taskTitleInput" class="input-control" required placeholder="مثال: حل تدريبات المعادلة التربيعية" />
+            </div>
+            <div>
+              <label for="taskSubjectSelect" class="field-label">المادة</label>
+              <select id="taskSubjectSelect" class="input-control">
+                <option value="الرياضيات">الرياضيات</option>
+                <option value="العلوم">العلوم</option>
+                <option value="اللغة العربية">اللغة العربية</option>
+                <option value="التاريخ">التاريخ</option>
+                <option value="الفلسفة والمنطق">الفلسفة والمنطق</option>
+                <option value="اللغة الإنجليزية">اللغة الإنجليزية</option>
+              </select>
+            </div>
+            <div>
+              <label for="taskDateInput" class="field-label">التاريخ</label>
+              <input type="date" id="taskDateInput" class="input-control" required />
+            </div>
+            <div>
+              <label for="taskDurationInput" class="field-label">المدة (بالدقائق)</label>
+              <input type="number" id="taskDurationInput" class="input-control" min="5" max="360" value="50" required />
+            </div>
+            <div>
+              <label for="taskPrioritySelect" class="field-label">الأولوية</label>
+              <select id="taskPrioritySelect" class="input-control">
+                <option value="مرتفعة">مرتفعة</option>
+                <option value="متوسطة">متوسطة</option>
+                <option value="منخفضة">منخفضة</option>
+              </select>
+            </div>
+            <div>
+              <label for="taskTypeSelect" class="field-label">نوع المهمة</label>
+              <select id="taskTypeSelect" class="input-control">
+                <option value="مذاكرة من الصفر">مذاكرة من الصفر</option>
+                <option value="مراجعة">مراجعة</option>
+                <option value="حل تدريبات">حل تدريبات</option>
+              </select>
+            </div>
+            <div>
+              <label for="taskStatusSelect" class="field-label">الحالة</label>
+              <select id="taskStatusSelect" class="input-control">
+                <option value="لم تبدأ">لم تبدأ</option>
+                <option value="قيد التنفيذ">قيد التنفيذ</option>
+                <option value="مكتملة">مكتملة</option>
+                <option value="مؤجلة">مؤجلة</option>
+              </select>
+            </div>
+            <div>
+              <label for="taskNoteInput" class="field-label">ملاحظة اختيارية</label>
+              <input type="text" id="taskNoteInput" class="input-control" placeholder="أضف ملاحظة إن وجدت..." />
+            </div>
+            <div class="form-submit-row">
+              <button type="submit" class="btn btn-primary" id="saveStudyTaskBtn">حفظ المهمة</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>بحث وتصفية مهام المذاكرة</h2>
+            <span class="pill" id="studyFilterCount">0 مهمة</span>
+          </div>
+          <div class="filters-grid">
+            <input type="search" id="studySearchInput" class="input-control" placeholder="ابحث باسم الدرس أو الملاحظة..." />
+            <select id="filterSubject" class="input-control">
+              <option value="">كل المواد</option>
+              <option value="الرياضيات">الرياضيات</option>
+              <option value="العلوم">العلوم</option>
+              <option value="اللغة العربية">اللغة العربية</option>
+              <option value="التاريخ">التاريخ</option>
+              <option value="الفلسفة والمنطق">الفلسفة والمنطق</option>
+              <option value="اللغة الإنجليزية">اللغة الإنجليزية</option>
+            </select>
+            <input type="date" id="filterDate" class="input-control" />
+            <select id="filterType" class="input-control">
+              <option value="">كل الأنواع</option>
+              <option value="مذاكرة من الصفر">مذاكرة من الصفر</option>
+              <option value="مراجعة">مراجعة</option>
+              <option value="حل تدريبات">حل تدريبات</option>
+            </select>
+            <select id="filterPriority" class="input-control">
+              <option value="">كل الأولويات</option>
+              <option value="مرتفعة">مرتفعة</option>
+              <option value="متوسطة">متوسطة</option>
+              <option value="منخفضة">منخفضة</option>
+            </select>
+            <select id="filterStatus" class="input-control">
+              <option value="">كل الحالات</option>
+              <option value="لم تبدأ">لم تبدأ</option>
+              <option value="قيد التنفيذ">قيد التنفيذ</option>
+              <option value="مكتملة">مكتملة</option>
+              <option value="مؤجلة">مؤجلة</option>
+            </select>
+          </div>
+          <div id="studyTasksList" class="task-stack"></div>
+        </div>
+      </section>
+
+      <!-- 4. English 30-Day Plan Page -->
+      <section id="page-english" class="page-section">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>خطة الإنجليزي (30 يومًا)</h2>
+              <p class="panel-desc">تابع كل يوم وكل خطوة فرعية (القراءة، الكلمات، القواعد، الاستماع، التدريب).</p>
+            </div>
+            <span class="pill" id="englishProgressPill">0 / 30 يوم</span>
+          </div>
+          <div id="englishDaysList" class="english-grid"></div>
+        </div>
+      </section>
+
+      <!-- 5. Vocabulary Page (162 Words) -->
+      <section id="page-vocab" class="page-section">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>دفتر الكلمات (162 كلمة)</h2>
+              <p class="panel-desc">ابحث وفلتر الكلمات وحدد حالتها بسهولة.</p>
+            </div>
+            <span class="pill" id="vocabStatsPill">0 محفوظة</span>
+          </div>
+          <div class="filters-grid vocab-filters">
+            <input type="search" id="vocabSearchInput" class="input-control" placeholder="ابحث بالإنجليزية أو العربية..." />
+            <select id="vocabDayFilter" class="input-control">
+              <option value="">كل الأيام (1 - 30)</option>
+            </select>
+            <select id="vocabStatusFilter" class="input-control">
+              <option value="">كل الحالات</option>
+              <option value="أتعلمها">أتعلمها</option>
+              <option value="أراجعها">أراجعها</option>
+              <option value="أتقنتها">أتقنتها</option>
+            </select>
+            <button type="button" class="btn btn-secondary" id="toggleReviewOnlyBtn">تحتاج مراجعة فقط</button>
+          </div>
+          <div id="vocabListContainer" class="vocab-grid"></div>
+        </div>
+      </section>
+
+      <!-- 6. Grammar Page (10 Rules) -->
+      <section id="page-grammar" class="page-section">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>القواعد الأساسية (10 قواعد)</h2>
+              <p class="panel-desc">حدد إتقان كل قاعدة مرتبطة بأيام الخطة.</p>
+            </div>
+            <span class="pill" id="grammarMasteredPill">0 / 10 متقنة</span>
+          </div>
+          <div id="grammarListContainer" class="grammar-grid"></div>
+        </div>
+      </section>
+
+      <!-- 7. Statistics & Progress Page -->
+      <section id="page-stats" class="page-section">
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <span class="kpi-label">إنجاز المذاكرة</span>
+            <strong class="kpi-value" id="statStudyPct">0%</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">إنجاز الإنجليزي</span>
+            <strong class="kpi-value" id="statEnglishPct">0%</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">المهام المكتملة</span>
+            <strong class="kpi-value success-text" id="statCompletedCount">0</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">المهام المتأخرة</span>
+            <strong class="kpi-value danger-text" id="statOverdueCount">0</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">الكلمات المحفوظة</span>
+            <strong class="kpi-value" id="statSavedVocab">0</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">القواعد المتقنة</span>
+            <strong class="kpi-value" id="statMasteredGrammar">0</strong>
+          </article>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="panel-card">
+            <h2>الإنجاز حسب المادة</h2>
+            <div id="chartBySubject" class="bars-list"></div>
+          </div>
+          <div class="panel-card">
+            <h2>الإنجاز حسب الأسبوع</h2>
+            <div id="chartByWeek" class="bars-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-card">
+      <h3 id="confirmModalTitle">تأكيد الإجراء</h3>
+      <p id="confirmModalDesc">هل أنت متأكد من تنفيذ هذا الإجراء؟</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-danger" id="confirmModalYesBtn">تأكيد</button>
+        <button type="button" class="btn btn-secondary" id="confirmModalNoBtn">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
